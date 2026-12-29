@@ -1,9 +1,9 @@
 group,method,n,hits_at_5,hit_at_5,mrr_at_10
-all,baseline,30,25,0.833333,0.573929
-all,structure,30,28,0.933333,0.598333
-local,baseline,10,9,0.900000,0.839286
-local,structure,10,9,0.900000,0.483333
-hierarchical,baseline,10,7,0.700000,0.345833
-hierarchical,structure,10,10,1.000000,0.900000
-cross-reference,baseline,10,9,0.900000,0.536667
-cross-reference,structure,10,9,0.900000,0.411667
+all,baseline,30,16,0.533333,0.338056
+all,structure,30,17,0.566667,0.255278
+local,baseline,10,8,0.800000,0.528333
+local,structure,10,7,0.700000,0.262500
+hierarchical,baseline,10,5,0.500000,0.303333
+hierarchical,structure,10,6,0.600000,0.358333
+cross-reference,baseline,10,3,0.300000,0.182500
+cross-reference,structure,10,4,0.400000,0.145000

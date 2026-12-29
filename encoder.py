@@ -11,14 +11,14 @@ import onnxruntime as ort
 from tokenizers import Tokenizer
 
 
-MODEL_ID = "sentence-transformers/all-MiniLM-L6-v2"
-REVISION = "1110a243fdf4706b3f48f1d95db1a4f5529b4d41"
-MODEL_DIR = Path(__file__).resolve().parent / "models"
+MODEL_ID = "intfloat/multilingual-e5-small"
+REVISION = "614241f622f53c4eeff9890bdc4f31cfecc418b3"
+MODEL_DIR = Path(__file__).resolve().parent / "models" / "multilingual-e5-small"
 SHA256 = {
-    "model.onnx": "6fd5d72fe4589f189f8ebc006442dbb529bb7ce38f8082112682524616046452",
-    "tokenizer.json": "be50c3628f2bf5bb5e3a7f17b1f74611b2561a3a27eeab05e5aa30f411572037",
+    "model.onnx": "ca456c06b3a9505ddfd9131408916dd79290368331e7d76bb621f1cba6bc8665",
+    "tokenizer.json": "0b44a9d7b51c3c62626640cda0e2c2f70fdacdc25bbbd68038369d14ebdf4c39",
 }
-MAX_LENGTH = 256
+MAX_LENGTH = 512
 DIMENSIONS = 384
 BATCH_SIZE = 16
 
@@ -31,7 +31,7 @@ def verify_file(path, expected):
 
 
 def prepare_weights():
-    MODEL_DIR.mkdir(exist_ok=True)
+    MODEL_DIR.mkdir(parents=True, exist_ok=True)
     for name, remote in (("tokenizer.json", "tokenizer.json"), ("model.onnx", "onnx/model.onnx")):
         path = MODEL_DIR / name
         if path.is_file():
@@ -44,7 +44,7 @@ def prepare_weights():
         try:
             with tempfile.NamedTemporaryFile(dir=MODEL_DIR, delete=False) as temporary:
                 temporary_path = Path(temporary.name)
-                with urlopen(url, timeout=60) as response:
+                with urlopen(url, timeout=120) as response:
                     shutil.copyfileobj(response, temporary, length=1024 * 1024)
             verify_file(temporary_path, SHA256[name])
             temporary_path.replace(path)
@@ -66,7 +66,7 @@ class Encoder:
 
         self.tokenizer = Tokenizer.from_file(str(MODEL_DIR / "tokenizer.json"))
         self.tokenizer.enable_truncation(max_length=MAX_LENGTH)
-        self.tokenizer.enable_padding(pad_id=0, pad_token="[PAD]")
+        self.tokenizer.enable_padding(pad_id=self.tokenizer.token_to_id("<pad>"), pad_token="<pad>")
         options = ort.SessionOptions()
         options.intra_op_num_threads = 4
         options.inter_op_num_threads = 1
@@ -81,7 +81,7 @@ class Encoder:
             raise ValueError("kind must be 'passage' or 'query'")
         if isinstance(texts, str):
             raise TypeError("Pass a sequence of texts, not a single string")
-        texts = list(texts)
+        texts = [f"{kind}: {text}" for text in texts]
         vectors = np.empty((len(texts), DIMENSIONS), dtype=np.float32)
         for start in range(0, len(texts), BATCH_SIZE):
             batch = self.tokenizer.encode_batch(texts[start : start + BATCH_SIZE])
