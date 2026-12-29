@@ -130,27 +130,32 @@ def rank_sections(similarities, chunks, children, use_tree):
 
 
 def validate(sections, questions):
-    ids = {s["section_id"] for s in sections}
-    assert len(ids) == len(sections)
+    by_id = {s["section_id"]: s for s in sections}
+    assert len(by_id) == len(sections)
     assert len({q["id"] for q in questions}) == len(questions)
-    assert set(q["type"] for q in questions) == set(TYPES)
-    assert all(q["gold_id"] in ids for q in questions)
+    assert len({q["question"] for q in questions}) == len(questions)
+    assert Counter(q["type"] for q in questions) == {kind: 10 for kind in TYPES}
     children = defaultdict(set)
     for s in sections:
         if s["parent_id"] is not None:
-            assert s["parent_id"] in ids
+            assert s["parent_id"] in by_id
             children[s["parent_id"]].add(s["section_id"])
     for q in questions:
+        target = by_id[q["gold_id"]]
         if q["type"] == "hierarchical":
-            assert len(children[q["gold_id"]]) >= 2, q["id"]
+            parts = set(q["parts"])
+            assert len(parts) >= 2 and parts <= children[q["gold_id"]], q["id"]
         if q["type"] == "cross-reference":
-            assert q["source_id"] in ids and q["source_id"] != q["gold_id"], q["id"]
+            source = by_id[q["source_id"]]
+            assert source["source"].split("#")[0] != target["source"].split("#")[0], q["id"]
+            assert q["link_href"] in source["links"], q["id"]
+            assert q["link_href"] == "/book/ru/v2/ch00/" + target["source"].partition("#")[2], q["id"]
     return children
 
 
 def write_table(path, rows):
     with path.open("w", encoding="utf-8", newline="") as out:
-        writer = csv.DictWriter(out, fieldnames=rows[0].keys())
+        writer = csv.DictWriter(out, fieldnames=rows[0].keys(), lineterminator="\n")
         writer.writeheader()
         writer.writerows(rows)
 
@@ -169,7 +174,7 @@ def summarize(rows, methods):
 
 
 def main():
-    parser = argparse.ArgumentParser(description='Rebuild both exact dense search runs and evaluate against section IDs.')
+    parser = argparse.ArgumentParser(description="Сравнить два способа поиска по русскому изданию Pro Git")
     parser.add_argument("--out", type=Path, default=ROOT / "results")
     args = parser.parse_args()
     args.out.mkdir(parents=True, exist_ok=True)
