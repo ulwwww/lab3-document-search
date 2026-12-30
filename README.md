@@ -2,7 +2,7 @@
 
 ## Запуск
 
-Нужен Python 3.12. При первом запуске скачается модель `multilingual-e5-small` (около 490 МБ).
+Python 3.12, модель `multilingual-e5-small`
 
 ```sh
 python3.12 -m venv .venv
